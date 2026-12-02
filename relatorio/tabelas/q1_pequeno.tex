@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{Q1: aceleração com vetores de $10^5$ elementos. Abaixo de 1, a versão paralela é mais lenta que a sequencial.}\label{tab:q1pequeno}
+\small
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & & \multicolumn{9}{c}{$S_p$ com $p$ threads} \\
+\cmidrule(l){3-11}
+Máquina & $T_s$ (ms) & 1 & 2 & 4 & 6 & 8 & 12 & 16 & 24 & 48 \\
+\midrule
+M1 & 0{,}074 & 0{,}53 & 0{,}55 & \textbf{0{,}60} & 0{,}47 & 0{,}35 & 0{,}26 & 0{,}21 & 0{,}14 & -- \\
+M2 & 0{,}119 & 0{,}38 & \textbf{0{,}48} & 0{,}38 & 0{,}30 & 0{,}23 & 0{,}14 & 0{,}13 & -- & -- \\
+M3 & 0{,}288 & 0{,}45 & 0{,}63 & \textbf{0{,}78} & 0{,}73 & 0{,}72 & 0{,}53 & 0{,}45 & -- & -- \\
+M4 & 0{,}288 & 0{,}59 & \textbf{0{,}84} & 0{,}83 & 0{,}67 & 0{,}52 & 0{,}42 & 0{,}35 & -- & -- \\
+M5 & 0{,}471 & 0{,}53 & \textbf{0{,}72} & 0{,}63 & 0{,}45 & 0{,}34 & 0{,}26 & 0{,}19 & -- & -- \\
+M6 & 0{,}135 & \textbf{0{,}59} & 0{,}55 & 0{,}53 & 0{,}43 & 0{,}42 & 0{,}35 & 0{,}52 & 0{,}16 & 0{,}09 \\
+\bottomrule
+\end{tabular}
+\end{table}

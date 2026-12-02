@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{Q2: aceleração da multiplicação de matrizes $2048 \times 2048$ (mediana de 3 execuções). Em negrito, a melhor configuração de cada máquina.}\label{tab:q2}
+\small
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & & \multicolumn{9}{c}{$S_p$ com $p$ threads} \\
+\cmidrule(l){3-11}
+Máquina & $T_s$ (ms) & 1 & 2 & 4 & 6 & 8 & 12 & 16 & 24 & 48 \\
+\midrule
+M1 & 3520{,}4 & 1{,}02 & 1{,}81 & 3{,}44 & 4{,}78 & 4{,}56 & \textbf{5{,}58} & 5{,}33 & 4{,}52 & -- \\
+M2 & 7229{,}1 & 0{,}97 & 1{,}78 & 2{,}41 & 2{,}67 & 2{,}39 & 2{,}52 & \textbf{2{,}94} & -- & -- \\
+M3 & 5364{,}2 & 1{,}06 & 2{,}01 & 3{,}83 & \textbf{5{,}16} & 3{,}41 & 2{,}60 & 2{,}50 & -- & -- \\
+M4 & 5287{,}7 & 1{,}06 & 2{,}00 & 3{,}81 & \textbf{5{,}05} & 3{,}78 & 2{,}64 & 2{,}62 & -- & -- \\
+M5 & 13542{,}8 & 0{,}96 & 1{,}67 & 2{,}02 & 2{,}02 & 2{,}01 & 2{,}02 & \textbf{2{,}03} & -- & -- \\
+M6 & 3297{,}7 & 1{,}00 & 1{,}65 & 2{,}97 & 4{,}06 & 4{,}86 & 5{,}96 & 7{,}03 & 9{,}29 & \textbf{10{,}14} \\
+\bottomrule
+\end{tabular}
+\end{table}

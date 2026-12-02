@@ -1,0 +1,388 @@
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{sbc-template}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{url}
+
+\graphicspath{{figuras/}}
+\sloppy
+
+\title{Threads na prática: produto escalar, multiplicação de matrizes e o cassino JohnMarcos Bet}
+
+\author{Alexandre Pereira, Danilo Magalhães, Lucas Cristiano}
+
+\address{Instituto de Computação, Universidade Federal do Amazonas (UFAM)\\
+  Manaus, AM, Brasil\\[6pt]
+  Sistemas Operacionais, 2026/2, Prof. João Marcos Bastos Cavalcanti\\
+  Trabalho Prático 2}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  We compare sequential and multithreaded versions of three programs. The dot product and the
+  matrix multiplication, written in C++ with pthreads, ran on six computers with five different
+  processors. The dot product is limited by memory bandwidth and reaches a speedup of at most 2.97,
+  while the matrix multiplication grows with the number of cores and reaches 10.14 on a 16-core
+  processor. The third
+  program is an online casino in Java with three games, each one in a threaded and a single-threaded
+  version, both with a graphical interface. Without threads, the window freezes while the program
+  works, so actions such as cashing out in the crash game arrive too late.
+\end{abstract}
+
+\begin{resumo}
+  Comparamos versões sequenciais e com threads de três programas. O produto escalar e a
+  multiplicação de matrizes, escritos em C++ com pthreads, rodaram em seis computadores com cinco
+  processadores diferentes. O produto escalar é limitado pela banda de memória e chega a uma
+  aceleração de no máximo 2,97, enquanto a multiplicação de matrizes cresce com o número de núcleos
+  e chega a 10,14 em um processador de 16 núcleos. O terceiro programa é um cassino online em Java com três jogos, cada um com
+  versão com e sem threads, as duas com interface gráfica. Sem threads, a janela congela enquanto o
+  programa trabalha, e ações como sacar no jogo do aviãozinho chegam tarde demais.
+\end{resumo}
+
+\section{Introdução}
+
+O trabalho tem três questões. Nas duas primeiras implementamos o produto escalar entre dois vetores
+e a multiplicação de duas matrizes quadradas, cada um em uma versão sequencial e uma paralela em que o
+usuário escolhe o número de threads. Medimos as duas versões em seis computadores e calculamos a
+aceleração $S_p = T_s / T_p$, em que $T_s$ é o tempo da versão sequencial e $T_p$ o da versão paralela
+com $p$ threads. Na terceira questão, o tema aprovado foi uma roleta online, o JohnMarcos Bet. Nós o
+ampliamos para um cassino com três jogos, e cada jogo mostra uma vantagem diferente das threads.
+
+As questões 1 e 2 estão em C++17 com a biblioteca pthread, e a questão 3 está em Java 21 com Swing.
+O código, os scripts de medição e todos os resultados brutos estão no arquivo entregue; o
+\texttt{README.md} explica como compilar e rodar cada parte.
+
+\section{Como medimos}\label{sec:metodo}
+
+Os programas das questões 1 e 2 foram compilados com \texttt{g++ -std=c++17 -O2 -pthread}. Os dados de
+entrada são gerados com sementes fixas, então as duas versões fazem exatamente a mesma conta, e o
+resultado impresso por elas confere. Cada programa mede só o cálculo, com \texttt{steady\_clock}; a
+geração dos vetores fica fora da medida. No tempo da versão paralela entram a criação das threads e o
+\texttt{pthread\_join}, porque esse custo faz parte de paralelizar.
+
+O script \texttt{bench.sh} roda cada tamanho três vezes, nas duas versões e com 1, 2, 4, 6, 8, 12 e
+16 threads, além de $n$ e $2n$, sendo $n$ o número de CPUs que o sistema mostra. O gráfico e as
+tabelas usam a mediana das três execuções, que descarta a rodada em que o sistema estava ocupado com
+outra coisa. A Tabela~\ref{tab:maquinas} lista as máquinas. As máquinas M3 e M4 são dois computadores
+iguais do laboratório, o que permite ver se o resultado se repete. A M6, também do laboratório, tem um
+processador híbrido, com 8 núcleos de desempenho (com \emph{hyperthreading}) e 8 núcleos de
+eficiência, mais lentos.
+
+\input{tabelas/maquinas}
+
+\section{Questão 1: produto escalar}
+
+A versão sequencial é um laço que acumula $a_i \cdot b_i$. A versão paralela divide o vetor em blocos
+contíguos, um por thread; quando a divisão não é exata, as primeiras threads ficam com um elemento a
+mais. Cada thread soma o seu bloco e guarda a soma parcial na própria estrutura de tarefa, então
+nenhuma thread escreve onde outra escreve, e o programa não precisa de trava. A única sincronização é
+o \texttt{pthread\_join}; depois dele, a thread principal soma as parciais. Testamos vetores de
+$10^3$ a $10^8$ elementos.
+
+A Figura~\ref{fig:q1tempo} mostra o tempo em função do tamanho em duas máquinas, com uma curva para a
+versão sequencial e uma para cada número de threads. Até $10^5$ elementos, a versão paralela perde em
+todas as máquinas (Tabela~\ref{tab:q1pequeno}): a conta inteira leva menos de meio milissegundo, e só
+criar as threads já custa mais do que isso. A partir de $10^6$ elementos o paralelo passa a ganhar.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{q1_tempo_alejr-pc-12cpus.png}
+    \caption{M1 (Ryzen 5 5500)}
+  \end{subfigure}
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{q1_tempo_Lucas-4cpus.png}
+    \caption{M5 (i5-7200U)}
+  \end{subfigure}
+  \caption{Q1: tempo do produto escalar em função do tamanho do vetor (escala logarítmica). Os
+    gráficos das outras máquinas estão na pasta \texttt{resultados/}.}
+  \label{fig:q1tempo}
+\end{figure}
+
+\input{tabelas/q1_pequeno}
+
+Mesmo no maior tamanho, a aceleração fica baixa (Tabela~\ref{tab:q1} e Figura~\ref{fig:q1speedup}).
+O produto escalar faz uma multiplicação e uma soma para cada 16 bytes lidos da memória, então o
+gargalo é a banda de memória, e a banda é uma só para todos os núcleos. Na M1, por exemplo, duas
+threads já chegam a 1,74 e as threads seguintes não acrescentam nada. A M5 é a exceção: com 4
+threads ela chega a 2,97. A explicação mais provável é que um único núcleo desse processador de
+notebook não consegue sozinho ocupar a banda de memória disponível, de modo que os outros núcleos
+ainda têm espaço para ajudar. No outro extremo está a M6, a mais nova, que não passa de 1,11: um único
+núcleo dela já ocupa quase toda a banda de memória.
+
+\input{tabelas/q1}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{q1_speedup.png}
+  \caption{Q1: aceleração em função do número de threads com vetores de $10^8$ elementos, uma curva
+    por máquina.}
+  \label{fig:q1speedup}
+\end{figure}
+
+O processador também muda bastante o tempo absoluto. Com $10^8$ elementos, a M1 faz a conta
+sequencial em 76,7~ms e a M5 em 268,5~ms, 3,5 vezes mais devagar. As máquinas M3 e M4, que são iguais,
+deram tempos e acelerações quase idênticos, o que indica que a medida se repete. Por outro lado, a M2
+mostra um valor isolado de 0,54 com 12 threads. Ela é um notebook e provavelmente estava com outro
+processo rodando naquela medida; nem a mediana de três execuções conseguiu esconder isso.
+
+\section{Questão 2: multiplicação de matrizes}
+
+As matrizes são quadradas, de ordem $n$, guardadas por linha em um vetor só. As duas versões usam a
+ordem de laços \emph{i-k-j}: para cada elemento $a_{ik}$, o laço interno percorre a linha $k$ de $B$ e
+a linha $i$ de $C$ em sequência, o que aproveita a cache melhor que a ordem \emph{i-j-k} dos livros.
+A versão paralela divide as linhas de $C$ em blocos contíguos, um por thread. Cada thread escreve só
+nas suas linhas de $C$, então não há disputa nem trava, e as threads só leem $A$ e $B$. Como pedido no
+enunciado, variamos a configuração (o número de threads, de 1 até $2n$) e procuramos a melhor em cada
+máquina. A soma dos elementos de $C$ é impressa pelas duas versões e confere em todos os testes.
+Testamos $n$ de 128 a 2048.
+
+Ao contrário do produto escalar, a multiplicação faz $n$ operações para cada elemento lido, então o
+processador passa a maior parte do tempo calculando. Por isso a aceleração cresce com o número de
+threads até o número de núcleos físicos (Tabela~\ref{tab:q2} e Figura~\ref{fig:q2speedup}). Nas M3 e
+M4, que têm 6 núcleos sem \emph{hyperthreading}, o melhor resultado foi com 6 threads (5,16 e 5,05).
+Na M5, com 2 núcleos físicos, a aceleração para em 2,0 a partir de 4 threads: as duas threads extras
+do \emph{hyperthreading} disputam as mesmas unidades de cálculo e não ajudam nesse laço. A M1 tem 6
+núcleos e 12 threads lógicas e chegou a 5,58 com 12 threads; o \emph{hyperthreading} rendeu um pouco
+mais nela, mas longe de dobrar. A M6 foi a que mais acelerou, 10,14 com 48 threads, e é a única em
+que passar do número de CPUs ajudou. Como as linhas de $C$ são divididas em blocos iguais, as threads
+que caem nos núcleos de eficiência terminam por último e seguram o resultado; com mais threads, cada
+bloco fica menor e o escalonador consegue equilibrar a carga entre os dois tipos de núcleo.
+
+\input{tabelas/q2}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{q2_speedup.png}
+  \caption{Q2: aceleração em função do número de threads com matrizes $2048 \times 2048$, uma curva
+    por máquina.}
+  \label{fig:q2speedup}
+\end{figure}
+
+Nas outras máquinas, passar do número de núcleos piora o resultado nas matrizes grandes. Nas M3 e M4, com $n = 2048$, a
+aceleração cai de cerca de 5 com 6 threads para 2,6 com 12 threads. Com $n = 1024$
+(Tabela~\ref{tab:q2_1024}), as mesmas 12 threads ainda dão 5,6. Cada matriz de ordem 2048 ocupa 32~MB,
+muito mais que a cache desses processadores, então suspeitamos que, com duas threads por núcleo, uma
+tira da cache os dados da outra a cada troca de contexto. Com 8 threads em 6 núcleos aparece ainda
+um desequilíbrio: dois núcleos ficam com duas threads e o tempo total passa a ser o desses dois.
+
+\input{tabelas/q2_1024}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{q2_tempo_alejr-pc-12cpus.png}
+    \caption{M1 (Ryzen 5 5500)}
+  \end{subfigure}
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{q2_tempo_Lucas-4cpus.png}
+    \caption{M5 (i5-7200U)}
+  \end{subfigure}
+  \caption{Q2: tempo da multiplicação em função da ordem da matriz.}
+  \label{fig:q2tempo}
+\end{figure}
+
+Quanto ao impacto do processador, a multiplicação sequencial de ordem 2048 levou 3,5~s na M1 e
+13,5~s na M5. Com o paralelismo a diferença aumenta, porque a M1 tem mais núcleos para dividir o
+trabalho: 0,63~s contra 6,7~s no melhor caso de cada uma.
+
+\section{Questão 3: o cassino JohnMarcos Bet}
+
+\subsection{A ideia}
+
+O tema aprovado foi uma roleta online em que todos apostam ao mesmo tempo e podem mudar as apostas até
+o crupiê fechar a mesa. Ao testar a primeira versão, notamos que só a roleta mostrava uma parte do
+que as threads permitem fazer. Por isso transformamos o JohnMarcos Bet em um cassino com um lobby e
+três jogos (Figura~\ref{fig:lobby}). No lobby o usuário escolhe os parâmetros (quantidade de bots,
+que são as threads jogadoras, tempo da janela de apostas e quanto tempo cada bot pensa), o modo \textbf{com threads} ou \textbf{sem threads} e o jogo. A carteira do jogador
+é uma só para todos os jogos. Os bots são professores do IComp sorteados a cada mesa, e o professor
+da disciplina, dono do cassino, sempre se senta.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{lobby.png}
+  \caption{Lobby do cassino. Embaixo, o placar vai sendo preenchido com a última medida de cada jogo
+    nos dois modos.}
+  \label{fig:lobby}
+\end{figure}
+
+\subsection{Como deixamos as threads visíveis}
+
+Tomamos três decisões para que a diferença entre os modos ficasse clara para quem usa o programa:
+
+\begin{enumerate}
+  \item As duas versões têm interface gráfica. A interface do Swing roda em uma thread
+    própria, a \emph{Event Dispatch Thread} (EDT), que desenha a janela e atende os cliques. Na versão
+    sem threads, nós não criamos nenhuma thread: toda a lógica do jogo (o bot pensando, o avião
+    subindo, os cavalos correndo) roda dentro do tratador do clique, na própria EDT, com
+    \texttt{Thread.sleep} para simular o tempo de cada ação. Enquanto isso, a EDT não atende mais
+    nada. A tela só muda porque o programa pinta à força com \texttt{paintImmediately}, e os cliques do
+    usuário ficam parados na fila de eventos até o laço acabar. É exatamente o comportamento de um
+    programa sequencial com janela, e a janela trava de verdade.
+  \item Um monitor de threads em cada jogo. No rodapé de cada janela há uma caixinha para cada
+    thread do jogo, com o estado informado por \texttt{Thread.getState()}: executando, dormindo
+    (\texttt{sleep}), esperando sinal (\texttt{await} ou \texttt{join}) ou bloqueada numa trava. Na
+    versão sem threads aparece uma caixinha só, a da EDT.
+  \item Menos texto e mais desenho. Na primeira versão, o log mostrava todas as ações de
+    todos os bots e passava rápido demais para ser lido. Agora cada ação aparece no desenho do jogo (a
+    ficha do bot surge, pula de casa ou some do pano da roleta, com um anel piscando), e o painel
+    ``Acontecendo agora'' mostra só os poucos eventos que importam. O log completo, com a hora e o nome
+    da thread que escreveu cada linha, continua em outra aba e também é impresso no terminal.
+\end{enumerate}
+
+\subsection{Os três jogos}
+
+\textbf{Roleta.} Com threads, cada bot é uma thread que dorme numa \texttt{Condition} até o crupiê
+abrir a rodada; enquanto a mesa está aberta, ele pensa um tempo aleatório e aposta, troca ou tira uma
+ficha. O crupiê é outra thread, que conta o tempo, fecha a mesa, manda girar a roda (numa thread de
+animação) e cria uma thread de pagamento por jogador. O usuário aposta clicando no pano ao mesmo tempo
+que os bots. Todo acesso às apostas passa por um \texttt{ReentrantLock}, então nenhuma aposta entra
+depois do ``não vai mais''; o bot que acorda tarde é recusado e isso aparece na tela
+(Figura~\ref{fig:roleta}a). Sem threads, cada jogador aposta na sua vez. Na vez de cada bot a janela
+congela, o usuário não consegue mexer em nada, e depois que a vez dele passa não dá mais para trocar a
+aposta (Figura~\ref{fig:roleta}b).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{roleta_com_girando.png}
+    \caption{Com threads: a mesa fechou e os bots que tentaram mexer depois foram recusados.}
+  \end{subfigure}
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{roleta_sem_vez_do_bot.png}
+    \caption{Sem threads: é a vez da Rosiane Freitas e a janela inteira está parada.}
+  \end{subfigure}
+  \caption{Roleta nos dois modos. No rodapé, o monitor mostra as threads de cada versão.}
+  \label{fig:roleta}
+\end{figure}
+
+\textbf{Crash (aviãozinho).} O jogador aposta antes da decolagem, e o multiplicador sobe até o avião
+cair num ponto sorteado; quem clica em \textbf{SACAR} antes da queda recebe a aposta multiplicada. Com
+threads, uma thread ``torre de controle'' faz o avião subir e acorda todos com \texttt{signalAll} a cada
+quadro; cada bot é uma thread esperando na \texttt{Condition} até o multiplicador passar do alvo dele,
+e a EDT fica livre para atender o \textbf{SACAR} do usuário na hora (Figura~\ref{fig:crash}a). Sem
+threads, o voo é um laço na EDT. O clique em \textbf{SACAR} fica na fila e só é lido depois da queda;
+como cada evento do Swing guarda a hora em que aconteceu (\texttt{getWhen}), o programa mostra em que
+multiplicador o usuário clicou e quanto tempo o clique esperou. Nessa versão, a única forma de sair é
+decidir antes da decolagem, com o saque automático, que o próprio laço confere a cada quadro. É assim
+que os bots saem, e a tela explica isso durante o voo (Figura~\ref{fig:crash}b).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{crash_com_voando.png}
+    \caption{Com threads: o saque é atendido durante o voo.}
+  \end{subfigure}
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{crash_sem_voando.png}
+    \caption{Sem threads: os bots saem pelo saque automático e o SACAR fica na fila.}
+  \end{subfigure}
+  \caption{Crash nos dois modos.}
+  \label{fig:crash}
+\end{figure}
+
+\textbf{Corrida de cavalos.} Cada cavalo tem um ritmo sorteado (o tempo de cada passo). Com threads,
+cada cavalo é uma thread; todas esperam num \texttt{CountDownLatch} até a largada (no monitor elas
+aparecem como ``esperando sinal'') e depois correm ao mesmo tempo, cada uma no seu ritmo. A ordem de
+chegada vem de um \texttt{AtomicInteger}, e uma thread juiz espera todas com \texttt{join}. O botão
+\textbf{CHICOTADA} acelera o cavalo do usuário durante a corrida. Sem threads, um laço dá um passo de
+cada cavalo por vez, e cada passo espera o ritmo daquele cavalo. As esperas se somam: a corrida fica
+várias vezes mais lenta, o cavalo rápido fica preso esperando os lentos (todos chegam quase juntos) e as
+chicotadas só são lidas depois da chegada (Figura~\ref{fig:corrida}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{corrida_com_correndo.png}
+    \caption{Com threads: cada cavalo no seu ritmo.}
+  \end{subfigure}
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{corrida_sem_fim.png}
+    \caption{Sem threads: chegada quase empatada e chicotadas atrasadas.}
+  \end{subfigure}
+  \caption{Corrida de cavalos nos dois modos.}
+  \label{fig:corrida}
+\end{figure}
+
+\subsection{Desempenho}
+
+Os jogos que dependem de tempo registram suas medidas no placar do lobby. A Tabela~\ref{tab:q3}
+resume uma sessão na M1 com 6 bots, janela de apostas de 12~s e bots pensando de 0,7 a 2,2~s por
+ação. Na roleta, o tempo da rodada sem threads é a soma das vezes de todos os jogadores e cresce com o
+número de bots, enquanto com threads ele é fixo (janela, giro e pagamento). Com os padrões do lobby (6
+bots pensando de 1,5 a 4~s), a diferença fica maior. Além disso, na janela de 12~s com threads os
+jogadores fizeram 45 ações (apostar, trocar e tirar fichas), enquanto na versão por turnos cada bot faz
+de 1 a 3 apostas e não pode voltar atrás. No crash, o que importa é o atraso
+entre o clique e a sua leitura: com threads ele é desprezível, e sem threads é o resto do voo. Na
+corrida, a versão com threads termina no tempo do cavalo mais lento, e a sem threads soma as esperas
+de todos.
+
+\begin{table}[H]
+  \centering
+  \caption{Q3: medidas do placar na M1 (6 bots). No crash, a medida é o atraso entre o clique em
+    SACAR e a sua leitura.}
+  \label{tab:q3}
+  \begin{tabular}{llrrr}
+    \toprule
+    Jogo & Medida & Sem threads & Com threads & $T_s / T_p$ \\
+    \midrule
+    Roleta & tempo da rodada & 31,3~s & 17,1~s & 1,83 \\
+    Crash & atraso do SACAR & 3,6~s & 7~ms & 514 \\
+    Corrida & tempo da corrida & 29,1~s & 5,8~s & 5,02 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusão}
+
+Nas questões 1 e 2, o tipo de trabalho decidiu o ganho. O produto escalar lê muito e calcula pouco, e
+por isso fica preso na banda de memória: a aceleração não passou de 3 e, para vetores pequenos, o
+custo de criar as threads tornou o paralelo mais lento que o sequencial. A multiplicação de matrizes
+calcula muito sobre os mesmos dados e escalou até o número de núcleos físicos de cada processador.
+Passar desse número não ajudou e, nas matrizes grandes, piorou, exceto no processador híbrido da M6,
+em que threads a mais equilibram a carga entre núcleos de velocidades diferentes. As duas máquinas iguais deram o mesmo
+resultado, o que nos dá confiança nas medidas.
+
+Na questão 3, as threads trouxeram ganho de tempo quando o trabalho é esperar (a corrida e a rodada da
+roleta) e permitiram coisas que a versão sequencial não consegue fazer: apostar enquanto os
+outros apostam, sacar no meio do voo e dar chicotadas durante a corrida. Por outro lado, elas exigem
+sincronização. A trava da mesa impede apostas depois do fechamento, a \texttt{Condition} acorda os
+bots na hora certa e o contador atômico garante que dois cavalos nunca dividem a mesma colocação.
+
+\section*{Registro de fontes}
+
+O enunciado pede o registro das fontes de código e de referência usadas no trabalho:
+
+\begin{itemize}
+  \item Livros-texto da disciplina \cite{tanenbaum,silberschatz}: conceitos de threads,
+    exclusão mútua, variáveis de condição e barreiras.
+  \item Páginas de manual do pthread \cite{pthread}: \texttt{pthread\_create} e \texttt{pthread\_join}.
+  \item Documentação do Java \cite{javaconcurrent} e o tutorial de concorrência no Swing
+    \cite{swingconcurrency}: \texttt{ReentrantLock}, \texttt{Condition}, \texttt{CountDownLatch},
+    \texttt{AtomicInteger} e a regra de que a interface roda na EDT.
+  \item Ferramenta de IA generativa: usamos o assistente Claude (Anthropic) como apoio na escrita do
+    código e na redação deste relatório. Todo o conteúdo foi revisado e testado pela equipe.
+\end{itemize}
+
+\begin{thebibliography}{9}
+  \bibitem[Tanenbaum e Bos 2016]{tanenbaum} Tanenbaum, A. S. e Bos, H. (2016). \emph{Sistemas Operacionais Modernos}.
+    Pearson, 4ª edição.
+  \bibitem[Silberschatz et al. 2015]{silberschatz} Silberschatz, A., Galvin, P. B. e Gagne, G. (2015). \emph{Fundamentos de
+    Sistemas Operacionais}. LTC, 9ª edição.
+  \bibitem[Linux man-pages s.d.]{pthread} Linux man-pages project (s.d.). \emph{pthread\_create(3)} e \emph{pthread\_join(3)}.
+    \url{https://man7.org/linux/man-pages/man3/pthread_create.3.html}.
+  \bibitem[Oracle 2023]{javaconcurrent} Oracle (2023). \emph{Java SE 21 API: pacote java.util.concurrent}.
+    \url{https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html}.
+  \bibitem[Oracle s.d.]{swingconcurrency} Oracle (s.d.). \emph{The Java Tutorials: Concurrency in Swing}.
+    \url{https://docs.oracle.com/javase/tutorial/uiswing/concurrency/}.
+\end{thebibliography}
+
+\end{document}
