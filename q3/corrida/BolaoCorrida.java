@@ -31,11 +31,14 @@ public class BolaoCorrida {
             Jogador jogador = entrada.getKey();
             Palpite palpite = entrada.getValue();
             boolean acertou = palpite.cavalo() == vencedor;
+            int premio = palpite.valor() * PREMIO;
             if (acertou)
-                jogador.creditar(palpite.valor() * PREMIO);
-            jogador.mudarStatus(acertou ? "acertou! +" + palpite.valor() * PREMIO : "perdeu " + palpite.valor() + " no " + palpite.cavalo().nome);
-            if (jogador.ehVoce())
-                feed.evento(acertou ? "Seu cavalo ganhou! +" + Estilo.dinheiro(palpite.valor() * PREMIO) : "Seu cavalo não ganhou", acertou ? Estilo.VERDE : Estilo.VERMELHO);
+                jogador.creditar(premio);
+            jogador.mudarStatus(acertou ? "acertou! +" + premio : "perdeu " + palpite.valor() + " no " + palpite.cavalo().nome);
+            if (jogador.ehVoce() && acertou)
+                feed.evento("Seu cavalo ganhou! +" + Estilo.dinheiro(premio), Estilo.VERDE);
+            if (jogador.ehVoce() && !acertou)
+                feed.evento("Seu cavalo não ganhou", Estilo.VERMELHO);
         }
         palpites.clear();
     }

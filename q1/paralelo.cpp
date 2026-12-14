@@ -24,20 +24,26 @@ void* somarPedaco(void* argumento) {
 }
 
 // divide em blocos contiguos; as primeiras threads ficam com um elemento a mais quando nao divide certo
-double produtoEscalar(const std::vector<double>& a, const std::vector<double>& b, int quantidadeThreads) {
+std::vector<Tarefa> dividir(const std::vector<double>& a, const std::vector<double>& b, int quantidadeThreads) {
     long tamanho = a.size();
     long base = tamanho / quantidadeThreads;
     long sobra = tamanho % quantidadeThreads;
     std::vector<Tarefa> tarefas(quantidadeThreads);
-    std::vector<pthread_t> threads(quantidadeThreads);
 
     long inicio = 0;
     for (int t = 0; t < quantidadeThreads; t++) {
         long fim = inicio + base + (t < sobra ? 1 : 0);
         tarefas[t] = {a.data(), b.data(), inicio, fim, 0};
-        pthread_create(&threads[t], nullptr, somarPedaco, &tarefas[t]);
         inicio = fim;
     }
+    return tarefas;
+}
+
+double produtoEscalar(const std::vector<double>& a, const std::vector<double>& b, int quantidadeThreads) {
+    std::vector<Tarefa> tarefas = dividir(a, b, quantidadeThreads);
+    std::vector<pthread_t> threads(quantidadeThreads);
+    for (int t = 0; t < quantidadeThreads; t++)
+        pthread_create(&threads[t], nullptr, somarPedaco, &tarefas[t]);
 
     double soma = 0;
     for (int t = 0; t < quantidadeThreads; t++) {

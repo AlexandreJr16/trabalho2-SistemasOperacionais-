@@ -54,6 +54,17 @@ public class Voo {
         }
     }
 
+    int esperarApostas(int rodadaAnterior) throws InterruptedException {
+        trava.lock();
+        try {
+            while (fase != Fase.APOSTAS || rodada == rodadaAnterior)
+                mudou.await();
+            return rodada;
+        } finally {
+            trava.unlock();
+        }
+    }
+
     boolean apostar(Jogador jogador, int valor) {
         trava.lock();
         try {
@@ -94,6 +105,18 @@ public class Voo {
         }
     }
 
+    // o bot dorme aqui; devolve true se o alvo chegou com o aviao ainda no ar
+    boolean esperarPassar(double alvo) throws InterruptedException {
+        trava.lock();
+        try {
+            while (fase != Fase.CAIU && multiplicador < alvo)
+                mudou.await();
+            return fase == Fase.VOANDO;
+        } finally {
+            trava.unlock();
+        }
+    }
+
     // devolve o multiplicador do saque, ou 0 se nao deu (nao apostou, ja saiu ou o aviao caiu)
     double sacar(Jogador jogador) {
         trava.lock();
@@ -109,29 +132,7 @@ public class Voo {
         }
     }
 
-    int esperarApostas(int rodadaAnterior) throws InterruptedException {
-        trava.lock();
-        try {
-            while (fase != Fase.APOSTAS || rodada == rodadaAnterior)
-                mudou.await();
-            return rodada;
-        } finally {
-            trava.unlock();
-        }
-    }
-
-    // o bot dorme aqui; devolve true se o alvo chegou com o aviao ainda no ar
-    boolean esperarPassar(double alvo) throws InterruptedException {
-        trava.lock();
-        try {
-            while (fase != Fase.CAIU && multiplicador < alvo)
-                mudou.await();
-            return fase == Fase.VOANDO;
-        } finally {
-            trava.unlock();
-        }
-    }
-
+    // daqui pra baixo so leituras; elas tambem pegam a trava pra nunca ver o voo no meio de uma mudanca
     Fase fase() {
         trava.lock();
         try {

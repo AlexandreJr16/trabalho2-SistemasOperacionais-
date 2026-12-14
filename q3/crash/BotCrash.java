@@ -40,6 +40,7 @@ public class BotCrash implements Runnable {
         }
     }
 
+    // entre acordar no alvo e sacar o aviao ainda pode cair; ai o sacar devolve 0 e conta como queda
     private void jogarVoo() throws InterruptedException {
         jogador.mudarStatus("pensando...");
         Thread.sleep(parametros.atrasoDoBot(sorteio));
@@ -53,11 +54,11 @@ public class BotCrash implements Runnable {
         jogador.mudarStatus("apostou " + valor + ", sai em " + Estilo.vezes(alvo));
         feed.log("apostou " + valor + " e vai esperar " + Estilo.vezes(alvo));
 
-        if (!voo.esperarPassar(alvo)) {
+        double multiplicador = voo.esperarPassar(alvo) ? voo.sacar(jogador) : 0;
+        if (multiplicador == 0) {
             jogador.mudarStatus("caiu junto com o avião: -" + valor);
             return;
         }
-        double multiplicador = voo.sacar(jogador);
         jogador.mudarStatus("sacou em " + Estilo.vezes(multiplicador) + ": +" + Math.round(valor * multiplicador));
         feed.log("sacou em " + Estilo.vezes(multiplicador));
     }

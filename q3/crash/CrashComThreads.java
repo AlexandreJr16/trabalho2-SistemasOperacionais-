@@ -70,7 +70,9 @@ public class CrashComThreads {
     private void contarResultado() {
         Map<Jogador, Integer> apostas = voo.apostas();
         Map<Jogador, Voo.Saida> saidas = voo.saidas();
-        janela.feed.evento("Caiu em " + Estilo.vezes(voo.multiplicador()) + ": " + saidas.size() + " de " + apostas.size() + " saíram a tempo", Estilo.VERMELHO);
+        String resumo = "Caiu em " + Estilo.vezes(voo.multiplicador()) + ": "
+                + saidas.size() + " de " + apostas.size() + " saíram a tempo";
+        janela.feed.evento(resumo, Estilo.VERMELHO);
         if (apostas.containsKey(humano) && !saidas.containsKey(humano))
             janela.feed.evento("Você não sacou: perdeu " + Estilo.dinheiro(apostas.get(humano)), Estilo.VERMELHO);
     }

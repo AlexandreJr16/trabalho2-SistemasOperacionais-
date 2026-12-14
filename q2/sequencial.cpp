@@ -7,9 +7,9 @@
 void multiplicar(const std::vector<double>& a, const std::vector<double>& b, std::vector<double>& c, int n) {
     for (int i = 0; i < n; i++)
         for (int k = 0; k < n; k++) {
-            double valorA = a[(size_t)i * n + k];
+            double valorA = a[posicao(i, k, n)];
             for (int j = 0; j < n; j++)
-                c[(size_t)i * n + j] += valorA * b[(size_t)k * n + j];
+                c[posicao(i, j, n)] += valorA * b[posicao(k, j, n)];
         }
 }
 

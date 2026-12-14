@@ -1,3 +1,4 @@
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -44,13 +45,15 @@ public class Crupie implements Runnable {
 
         Map<Jogador, List<Aposta>> apostas = mesa.fecharApostas();
         janela.mudarFase("NÃO VAI MAIS!", Estilo.VERMELHO);
-        janela.feed.evento("Não vai mais! " + mesa.acoesNaRodada() + " ações de " + apostas.size() + " jogadores nessa janela", Estilo.VERMELHO);
+        String resumo = "Não vai mais! " + mesa.acoesNaRodada() + " ações de " + apostas.size() + " jogadores nessa janela";
+        janela.feed.evento(resumo, Estilo.VERMELHO);
 
         int numero = sorteio.nextInt(37);
         janela.mudarFase("Girando...", Estilo.DOURADO);
         janela.monitor.iniciar("Animação da roda", () -> tela.roda.girar(numero)).join();
         tela.mostrarResultado(numero);
-        janela.mudarFase("Deu " + numero + " " + Aposta.corDe(numero) + "! Pagando todo mundo ao mesmo tempo...", Estilo.DOURADO);
+        String resultado = "Deu " + numero + " " + Aposta.corDe(numero) + "! Pagando todo mundo ao mesmo tempo...";
+        janela.mudarFase(resultado, Estilo.DOURADO);
         apurar(apostas, numero);
 
         double duracao = System.currentTimeMillis() - inicio;
@@ -60,7 +63,8 @@ public class Crupie implements Runnable {
 
     private void contarTempo() throws InterruptedException {
         for (int restantes = segundosDeAposta; restantes > 0; restantes--) {
-            janela.mudarFase("APOSTAS ABERTAS: fecha em " + restantes + " s", restantes > 3 ? Estilo.VERDE : Estilo.AMARELO);
+            Color cor = restantes > 3 ? Estilo.VERDE : Estilo.AMARELO;
+            janela.mudarFase("APOSTAS ABERTAS: fecha em " + restantes + " s", cor);
             Thread.sleep(1000);
         }
     }
@@ -68,8 +72,11 @@ public class Crupie implements Runnable {
     // uma thread de pagamento por jogador; cada uma espera a "confirmacao" ao mesmo tempo
     private void apurar(Map<Jogador, List<Aposta>> apostas, int numero) throws InterruptedException {
         List<Thread> pagamentos = new ArrayList<>();
-        for (Map.Entry<Jogador, List<Aposta>> entrada : apostas.entrySet())
-            pagamentos.add(janela.monitor.iniciar("Pagamento " + entrada.getKey().nome, () -> pagar(entrada.getKey(), entrada.getValue(), numero)));
+        for (Map.Entry<Jogador, List<Aposta>> entrada : apostas.entrySet()) {
+            Jogador jogador = entrada.getKey();
+            List<Aposta> dele = entrada.getValue();
+            pagamentos.add(janela.monitor.iniciar("Pagamento " + jogador.nome, () -> pagar(jogador, dele, numero)));
+        }
         for (Thread pagamento : pagamentos)
             pagamento.join();
     }
@@ -95,7 +102,11 @@ public class Crupie implements Runnable {
         jogador.creditar(premio);
         jogador.mudarStatus(premio > 0 ? "ganhou " + Estilo.dinheiro(premio) : "perdeu " + Estilo.dinheiro(apostado));
         feed.log(jogador.nome + ": apostou " + apostado + ", recebeu " + premio + ", saldo " + jogador.saldo());
-        if (jogador.ehVoce())
-            feed.evento(premio > 0 ? "Você ganhou " + Estilo.dinheiro(premio) + "!" : "Você perdeu " + Estilo.dinheiro(apostado), premio > 0 ? Estilo.VERDE : Estilo.VERMELHO);
+        if (!jogador.ehVoce())
+            return;
+        if (premio > 0)
+            feed.evento("Você ganhou " + Estilo.dinheiro(premio) + "!", Estilo.VERDE);
+        else
+            feed.evento("Você perdeu " + Estilo.dinheiro(apostado), Estilo.VERMELHO);
     }
 }

@@ -64,9 +64,10 @@ public class RoletaSemThreads {
         for (int i = 0; i < quantas; i++) {
             JanelaJogo.dormir(parametros.atrasoDoBot(sorteio));
             Aposta aposta = Aposta.aleatoria(sorteio);
-            if (mesa.apostar(bot, aposta))
+            if (mesa.apostar(bot, aposta)) {
                 bot.mudarStatus("apostou " + aposta);
-            janela.feed.log(bot.nome + " apostou " + aposta);
+                janela.feed.log(bot.nome + " apostou " + aposta);
+            }
             janela.atualizarAgora();
         }
         bot.mudarStatus(bot.status() + " e passou a vez");
@@ -92,7 +93,8 @@ public class RoletaSemThreads {
         double duracao = System.currentTimeMillis() - inicioDaRodada;
         Placar.registrar(Jogo.ROLETA, false, duracao);
         janela.mudarFase("Rodada levou " + Estilo.tempo(duracao) + ". Clique em ABRIR RODADA", Estilo.DOURADO);
-        janela.feed.evento("Rodada levou " + Estilo.tempo(duracao) + " com " + parametros.bots() + " bots, um depois do outro", Estilo.DOURADO);
+        String resumo = "Rodada levou " + Estilo.tempo(duracao) + " com " + parametros.bots() + " bots, um depois do outro";
+        janela.feed.evento(resumo, Estilo.DOURADO);
     }
 
     // clique que chega com hora antiga ficou parado na fila enquanto o programa trabalhava

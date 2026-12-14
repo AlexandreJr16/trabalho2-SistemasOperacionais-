@@ -25,12 +25,14 @@ public class RoletaComThreads {
 
     private void tirarTodas() {
         int tiradas = mesa.cancelarTodas(humano);
-        janela.feed.evento(tiradas > 0 ? "Você tirou " + tiradas + " fichas" : "Nada pra tirar (ou a mesa já fechou)", humano.cor);
+        String resultado = tiradas > 0 ? "Você tirou " + tiradas + " fichas" : "Nada pra tirar (ou a mesa já fechou)";
+        janela.feed.evento(resultado, humano.cor);
     }
 
     private void atualizar() {
         tela.tabuleiro.mostrar(mesa.retrato());
-        janela.mudarInformacao("Rodada " + mesa.rodada() + "   ·   ações nesta janela de apostas: " + mesa.acoesNaRodada()
+        janela.mudarInformacao("Rodada " + mesa.rodada()
+                + "   ·   ações nesta janela de apostas: " + mesa.acoesNaRodada()
                 + "   ·   threads vivas no programa: " + Thread.activeCount());
     }
 }

@@ -28,7 +28,8 @@ public class JanelaJogo {
     private final Runnable aoAtualizar;
     private final Timer atualizacao;
 
-    JanelaJogo(JFrame dono, Jogo jogo, boolean comThreads, JComponent centro, JComponent lateral, JComponent controles, Runnable aoAtualizar) {
+    JanelaJogo(JFrame dono, Jogo jogo, boolean comThreads, JComponent centro, JComponent lateral, JComponent controles,
+            Runnable aoAtualizar) {
         this.aoAtualizar = aoAtualizar;
         janela = new JDialog(dono, "JohnMarcos Bet - " + jogo.titulo + (comThreads ? " (com threads)" : " (sem threads)"),
                 comThreads ? Dialog.ModalityType.MODELESS : Dialog.ModalityType.APPLICATION_MODAL);
@@ -79,6 +80,15 @@ public class JanelaJogo {
         conteudo.paintImmediately(0, 0, conteudo.getWidth(), conteudo.getHeight());
     }
 
+    // a versao sem threads dorme na propria thread da interface, de proposito
+    static void dormir(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private void atualizarTela() {
         aoAtualizar.run();
         conteudo.repaint();
@@ -117,15 +127,6 @@ public class JanelaJogo {
         rodape.add(monitor, BorderLayout.CENTER);
         rodape.add(feed, BorderLayout.EAST);
         return rodape;
-    }
-
-    // a versao sem threads dorme na propria thread da interface, de proposito
-    static void dormir(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     static JPanel barraDeControles(JComponent... componentes) {

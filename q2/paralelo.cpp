@@ -20,27 +20,33 @@ void* multiplicarLinhas(void* argumento) {
     int n = tarefa->n;
     for (int i = tarefa->linhaInicio; i < tarefa->linhaFim; i++)
         for (int k = 0; k < n; k++) {
-            double valorA = tarefa->a[(size_t)i * n + k];
+            double valorA = tarefa->a[posicao(i, k, n)];
             for (int j = 0; j < n; j++)
-                tarefa->c[(size_t)i * n + j] += valorA * tarefa->b[(size_t)k * n + j];
+                tarefa->c[posicao(i, j, n)] += valorA * tarefa->b[posicao(k, j, n)];
         }
     return nullptr;
 }
 
 // as primeiras threads levam uma linha a mais quando n nao divide certo
-void multiplicar(const std::vector<double>& a, const std::vector<double>& b, std::vector<double>& c, int n, int quantidadeThreads) {
+std::vector<Tarefa> dividir(const std::vector<double>& a, const std::vector<double>& b, std::vector<double>& c, int n, int quantidadeThreads) {
     int base = n / quantidadeThreads;
     int sobra = n % quantidadeThreads;
     std::vector<Tarefa> tarefas(quantidadeThreads);
-    std::vector<pthread_t> threads(quantidadeThreads);
 
     int linhaInicio = 0;
     for (int t = 0; t < quantidadeThreads; t++) {
         int linhaFim = linhaInicio + base + (t < sobra ? 1 : 0);
         tarefas[t] = {a.data(), b.data(), c.data(), n, linhaInicio, linhaFim};
-        pthread_create(&threads[t], nullptr, multiplicarLinhas, &tarefas[t]);
         linhaInicio = linhaFim;
     }
+    return tarefas;
+}
+
+void multiplicar(const std::vector<double>& a, const std::vector<double>& b, std::vector<double>& c, int n, int quantidadeThreads) {
+    std::vector<Tarefa> tarefas = dividir(a, b, c, n, quantidadeThreads);
+    std::vector<pthread_t> threads(quantidadeThreads);
+    for (int t = 0; t < quantidadeThreads; t++)
+        pthread_create(&threads[t], nullptr, multiplicarLinhas, &tarefas[t]);
 
     for (int t = 0; t < quantidadeThreads; t++)
         pthread_join(threads[t], nullptr);

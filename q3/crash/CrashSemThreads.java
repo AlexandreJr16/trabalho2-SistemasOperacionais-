@@ -53,7 +53,8 @@ public class CrashSemThreads {
         int quanto = (Integer) valor.getValue();
         double automatico = (Double) saqueAutomatico.getValue();
         if (voo.apostar(humano, quanto))
-            humano.mudarStatus("apostou " + quanto + (automatico >= 1.01 ? ", automático em " + Estilo.vezes(automatico) : ", sem automático"));
+            humano.mudarStatus("apostou " + quanto
+                    + (automatico >= 1.01 ? ", automático em " + Estilo.vezes(automatico) : ", sem automático"));
         if (automatico >= 1.01)
             alvos.put(humano, automatico);
         for (Jogador bot : Jogador.soOsBots(jogadores))
@@ -95,7 +96,9 @@ public class CrashSemThreads {
                 jogador.mudarStatus("caiu junto com o avião");
         grafico.avisar("");
         janela.mudarFase("CAIU em " + Estilo.vezes(voo.multiplicador()) + ". Clique em APOSTAR E DECOLAR", Estilo.VERMELHO);
-        janela.feed.evento("Caiu em " + Estilo.vezes(voo.multiplicador()) + ": " + voo.saidas().size() + " de " + voo.apostas().size() + " saíram a tempo", Estilo.VERMELHO);
+        String resumo = "Caiu em " + Estilo.vezes(voo.multiplicador()) + ": "
+                + voo.saidas().size() + " de " + voo.apostas().size() + " saíram a tempo";
+        janela.feed.evento(resumo, Estilo.VERMELHO);
         janela.atualizarAgora();
     }
 
@@ -123,7 +126,8 @@ public class CrashSemThreads {
         long clicouNoVoo = evento.getWhen() - voo.decolagem();
         String quando = clicouNoVoo < 0 ? "antes da decolagem" : "em " + Estilo.vezes(Voo.multiplicadorEm(clicouNoVoo));
         grafico.avisar("Você clicou SACAR " + quando + ", mas o programa estava preso no laço do voo.\n"
-                + "O clique ficou " + Estilo.tempo(atraso) + " na fila e só foi lido agora, depois da queda em " + Estilo.vezes(voo.multiplicador()) + ".\n"
+                + "O clique ficou " + Estilo.tempo(atraso) + " na fila e só foi lido agora, depois da queda em "
+                + Estilo.vezes(voo.multiplicador()) + ".\n"
                 + "Perdeu " + Estilo.dinheiro(voo.apostaDe(humano)) + ". Sem threads, só o saque automático salva.");
         janela.feed.evento("Seu SACAR esperou " + Estilo.tempo(atraso) + " na fila e chegou depois da queda", Estilo.VERMELHO);
     }

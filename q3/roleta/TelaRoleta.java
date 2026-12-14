@@ -46,7 +46,8 @@ public class TelaRoleta {
             Aposta tirada = mesa.tirar(humano, alvo);
             if (tirada != null)
                 humano.mudarStatus("tirou " + tirada);
-            feed.evento(tirada == null ? "Você não tem ficha aí (ou a mesa já fechou)" : "Você tirou " + tirada, humano.cor);
+            String resultado = tirada == null ? "Você não tem ficha aí (ou a mesa já fechou)" : "Você tirou " + tirada;
+            feed.evento(resultado, humano.cor);
             return;
         }
         Aposta aposta = new Aposta(alvo, fichaEscolhida);
@@ -55,7 +56,8 @@ public class TelaRoleta {
             feed.evento("Você apostou " + aposta, humano.cor);
             return;
         }
-        feed.evento(mesa.apostasAbertas() ? "Saldo insuficiente pra essa ficha" : "Mesa fechada: espere a próxima rodada", Estilo.VERMELHO);
+        String motivo = mesa.apostasAbertas() ? "Saldo insuficiente pra essa ficha" : "Mesa fechada: espere a próxima rodada";
+        feed.evento(motivo, Estilo.VERMELHO);
     }
 
     private JComponent seletorDeFicha(JComponent[] extras) {

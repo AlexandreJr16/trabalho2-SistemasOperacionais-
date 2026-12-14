@@ -77,7 +77,9 @@ public class CorridaSemThreads {
         Cavalo vencedor = cavalos.stream().filter(cavalo -> cavalo.colocacao() == 1).findFirst().orElseThrow();
         bolao.pagar(vencedor, janela.feed);
         janela.mudarFase("Venceu " + vencedor.nome + "! Corrida levou " + Estilo.tempo(duracao), Estilo.DOURADO);
-        janela.feed.evento("Venceu o " + vencedor.numero + " " + vencedor.nome + " em " + Estilo.tempo(duracao) + ", um passo de cada vez", vencedor.cor);
+        String resumo = "Venceu o " + vencedor.numero + " " + vencedor.nome + " em " + Estilo.tempo(duracao)
+                + ", um passo de cada vez";
+        janela.feed.evento(resumo, vencedor.cor);
     }
 
     private void passoDe(Cavalo cavalo, AtomicInteger ordemDeChegada) {
@@ -101,7 +103,8 @@ public class CorridaSemThreads {
             return;
         }
         chicotadasAtrasadas++;
-        janela.feed.evento(chicotadasAtrasadas + "ª chicotada lida só agora, depois da chegada: não adiantou nada", Estilo.VERMELHO);
+        String aviso = chicotadasAtrasadas + "ª chicotada lida só agora, depois da chegada: não adiantou nada";
+        janela.feed.evento(aviso, Estilo.VERMELHO);
     }
 
     private void atualizar() {

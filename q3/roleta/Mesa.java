@@ -29,30 +29,6 @@ public class Mesa {
         }
     }
 
-    // devolve uma copia congelada das apostas, que e o que o crupie usa pra apurar
-    Map<Jogador, List<Aposta>> fecharApostas() {
-        trava.lock();
-        try {
-            apostasAbertas = false;
-            return retrato();
-        } finally {
-            trava.unlock();
-        }
-    }
-
-    // copia de todas as fichas na mesa, pro tabuleiro desenhar sem segurar a trava
-    Map<Jogador, List<Aposta>> retrato() {
-        trava.lock();
-        try {
-            Map<Jogador, List<Aposta>> copia = new LinkedHashMap<>();
-            for (Map.Entry<Jogador, List<Aposta>> entrada : apostas.entrySet())
-                copia.put(entrada.getKey(), new ArrayList<>(entrada.getValue()));
-            return copia;
-        } finally {
-            trava.unlock();
-        }
-    }
-
     // o jogador dorme aqui (sem gastar CPU) ate o crupie abrir uma rodada nova
     int esperarProximaRodada(int rodadaAnterior) throws InterruptedException {
         trava.lock();
@@ -152,6 +128,31 @@ public class Mesa {
         }
     }
 
+    // devolve uma copia congelada das apostas, que e o que o crupie usa pra apurar
+    Map<Jogador, List<Aposta>> fecharApostas() {
+        trava.lock();
+        try {
+            apostasAbertas = false;
+            return retrato();
+        } finally {
+            trava.unlock();
+        }
+    }
+
+    // copia de todas as fichas na mesa, pro tabuleiro desenhar sem segurar a trava
+    Map<Jogador, List<Aposta>> retrato() {
+        trava.lock();
+        try {
+            Map<Jogador, List<Aposta>> copia = new LinkedHashMap<>();
+            for (Map.Entry<Jogador, List<Aposta>> entrada : apostas.entrySet())
+                copia.put(entrada.getKey(), new ArrayList<>(entrada.getValue()));
+            return copia;
+        } finally {
+            trava.unlock();
+        }
+    }
+
+    // daqui pra baixo so leituras; elas tambem pegam a trava pra nunca ver a mesa no meio de uma mudanca
     List<Aposta> apostasDe(Jogador jogador) {
         trava.lock();
         try {
